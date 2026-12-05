@@ -7,6 +7,7 @@ import { CartProvider } from './context/CartContext';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import ErrorBoundary from './components/ErrorBoundary';
+import PromoModal from './components/PromoModal';
 import Home from './pages/Home';
 import Shop from './pages/Shop';
 import ProductDetails from './pages/ProductDetails';
@@ -18,6 +19,7 @@ import PaymentCallback from './pages/PaymentCallback';
 import { Login, Register } from './pages/Auth';
 import Dashboard from './pages/Dashboard';
 import Admin from './pages/Admin';
+import NotFound from './pages/NotFound';
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -73,7 +75,7 @@ function RoutedViews() {
             <Route path="/payment/callback" element={<Protected><PaymentCallback /></Protected>} />
             <Route path="/dashboard" element={<Protected><Dashboard /></Protected>} />
             <Route path="/admin" element={<Protected adminOnly><Admin /></Protected>} />
-            <Route path="*" element={<Navigate to="/" replace />} />
+            <Route path="*" element={<NotFound />} />
           </Routes>
         </motion.div>
       </AnimatePresence>
@@ -87,6 +89,7 @@ export default function App() {
       <CartProvider>
         <BrowserRouter>
           <ScrollToTop />
+          <PromoModal />
           <Toaster
             position="top-center"
             toastOptions={{

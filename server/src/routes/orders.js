@@ -1,7 +1,10 @@
 import { Router } from 'express';
 import Order from '../models/Order.js';
 import Product from '../models/Product.js';
+import Promo from '../models/Promo.js';
 import { protect, admin } from '../middleware/auth.js';
+import { toCsv } from '../utils/csv.js';
+import { discountFor } from '../utils/promos.js';
 
 const router = Router();
 
@@ -14,7 +17,7 @@ function deliveryFeeFor(state = '') {
 
 router.post('/', protect, async (req, res) => {
   try {
-    const { items, delivery } = req.body;
+    const { items, delivery, promoCode } = req.body;
     if (!items?.length) return res.status(400).json({ message: 'Your bag is empty.' });
 
     const detailed = [];
@@ -37,15 +40,38 @@ router.post('/', protect, async (req, res) => {
     }
 
     const subtotal = detailed.reduce((sum, i) => sum + i.price * i.qty, 0);
-    const deliveryFee = deliveryFeeFor(delivery?.state);
+
+    // Promo is re-validated here — never trust the client's math.
+    let discount = 0;
+    let code = '';
+    let deliveryFee = deliveryFeeFor(delivery?.state);
+    const rawCode = String(promoCode || '').toUpperCase().trim();
+    if (rawCode) {
+      const promo = await Promo.findOne({ code: rawCode });
+      if (!promo || !promo.isLive() || promo.discountType === 'none' || !promo.code) {
+        return res.status(400).json({ message: 'This promo code is no longer valid.' });
+      }
+      if (subtotal < (promo.minSubtotal || 0)) {
+        return res.status(400).json({
+          message: `This code needs a minimum order of ₦${Number(promo.minSubtotal).toLocaleString()}.`,
+        });
+      }
+      const deal = discountFor(promo, subtotal);
+      discount = deal.discount;
+      if (deal.freeDelivery) deliveryFee = 0;
+      code = promo.code;
+    }
+
     const order = await Order.create({
       user: req.user._id,
       items: detailed,
       delivery,
       subtotal,
       deliveryFee,
-      total: subtotal + deliveryFee,
-      timeline: [{ label: 'Order placed' }],
+      discount,
+      promoCode: code,
+      total: subtotal - discount + deliveryFee,
+      timeline: [{ label: code ? `Order placed (code ${code})` : 'Order placed' }],
     });
     res.status(201).json({ order });
   } catch {
@@ -56,6 +82,43 @@ router.post('/', protect, async (req, res) => {
 router.get('/mine', protect, async (req, res) => {
   const orders = await Order.find({ user: req.user._id }).sort({ createdAt: -1 });
   res.json({ orders });
+});
+
+router.get('/export', protect, admin, async (req, res) => {
+  try {
+    const orders = await Order.find().populate('user', 'name email').sort({ createdAt: -1 });
+    const header = [
+      'Order ID', 'Date', 'Client', 'Email', 'Phone', 'Items',
+      'Subtotal (NGN)', 'Discount (NGN)', 'Promo code', 'Delivery fee (NGN)',
+      'Total (NGN)', 'Status',
+      'Attended', 'Payment ref', 'Payment channel', 'Delivery address',
+    ];
+    const rows = orders.map((o) => [
+      String(o._id),
+      o.createdAt ? o.createdAt.toISOString() : '',
+      o.user?.name || '',
+      o.user?.email || '',
+      o.delivery?.phone || '',
+      o.items.map((i) => `${i.name} · ${i.size} × ${i.qty}`).join('; '),
+      o.subtotal,
+      o.discount || 0,
+      o.promoCode || '',
+      o.deliveryFee,
+      o.total,
+      o.status,
+      o.attended ? 'yes' : 'no',
+      o.paymentRef || '',
+      o.paymentChannel || '',
+      [o.delivery?.street, o.delivery?.city, o.delivery?.state].filter(Boolean).join(', '),
+    ]);
+    const stamp = new Date().toISOString().slice(0, 10);
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="royalchy-orders-${stamp}.csv"`);
+    // BOM so Excel opens ₦ and accented names correctly.
+    res.send('\uFEFF' + toCsv([header, ...rows]));
+  } catch {
+    res.status(500).json({ message: 'Could not export order history.' });
+  }
 });
 
 router.get('/:id', protect, async (req, res) => {

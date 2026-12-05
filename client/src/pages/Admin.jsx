@@ -3,7 +3,7 @@ import toast from 'react-hot-toast';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   LayoutGrid, ShoppingBag, Scissors, Gem, Users, LogOut,
-  Banknote, Package, AlertCircle, Plus, Pencil, Trash2, X, Check,
+  Banknote, Package, AlertCircle, Plus, Pencil, Trash2, X, Check, Download, Megaphone,
 } from 'lucide-react';
 import api from '../lib/api';
 import { naira, shortId, ORDER_STATUSES, BESPOKE_STATUSES } from '../lib/format';
@@ -14,12 +14,29 @@ const TABS = [
   { id: 'overview', label: 'Overview', icon: LayoutGrid },
   { id: 'orders', label: 'Orders', icon: ShoppingBag },
   { id: 'bespoke', label: 'Bespoke', icon: Scissors },
+  { id: 'promos', label: 'Promos', icon: Megaphone },
   { id: 'products', label: 'Catalogue', icon: Gem },
   { id: 'customers', label: 'Clients', icon: Users },
 ];
 
 const CATS = ['Bubu', 'Two-Piece', 'Gown', 'Corset', 'Palazzo', 'Casual', 'Bridal', 'Aso-Ebi'];
 const badge = (s) => `badge b-${s}`;
+const EMPTY_PROMO = {
+  title: '', badge: '', message: '', code: '', discountType: 'percent',
+  discountValue: 20, minSubtotal: 0, link: '/shop', active: true, startsAt: '', endsAt: '',
+};
+const promoLive = (p, at = new Date()) => {
+  if (!p.active) return false;
+  if (p.startsAt && at < new Date(p.startsAt)) return false;
+  if (p.endsAt && at > new Date(p.endsAt)) return false;
+  return true;
+};
+const promoLabel = (p) => {
+  if (p.discountType === 'percent') return `${p.discountValue}% off`;
+  if (p.discountType === 'fixed') return `${naira(p.discountValue)} off`;
+  if (p.discountType === 'free-delivery') return 'Free delivery';
+  return 'Announcement';
+};
 const EMPTY_PRODUCT = {
   name: '', price: '', compareAtPrice: '', category: 'Gown', description: '',
   fabric: '', images: '', sizes: 'XS,S,M,L,XL', colors: '', stock: 10, featured: false, isNewArrival: false,
@@ -37,6 +54,9 @@ export default function Admin() {
   const [form, setForm] = useState(EMPTY_PRODUCT);
   const [quotes, setQuotes] = useState({});
   const [confirmLogout, setConfirmLogout] = useState(false);
+  const [promos, setPromos] = useState([]);
+  const [promoEditing, setPromoEditing] = useState(null); // promo or 'new'
+  const [promoForm, setPromoForm] = useState(EMPTY_PROMO);
 
   const load = () => {
     api.get('/admin/stats').then(({ data }) => setStats(data)).catch(() => {});
@@ -44,6 +64,7 @@ export default function Admin() {
     api.get('/bespoke').then(({ data }) => setBespoke(data.bespoke)).catch(() => {});
     api.get('/products/admin/all').then(({ data }) => setProducts(data.products)).catch(() => {});
     api.get('/admin/customers').then(({ data }) => setCustomers(data.customers)).catch(() => {});
+    api.get('/promos/admin/all').then(({ data }) => setPromos(data.promos)).catch(() => {});
   };
   useEffect(() => {
     load();
@@ -71,6 +92,21 @@ export default function Admin() {
       toast.success(b.attended ? 'Back on your attention list' : 'Marked as attended');
       load();
     } catch { toast.error('Could not update'); }
+  };
+
+  const downloadHistory = async () => {
+    try {
+      const { data } = await api.get('/orders/export', { responseType: 'blob' });
+      const url = window.URL.createObjectURL(new Blob([data], { type: 'text/csv;charset=utf-8' }));
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `royalchy-orders-${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.URL.revokeObjectURL(url);
+      toast.success('Order history downloaded');
+    } catch { toast.error('Could not download history'); }
   };
 
   const saveQuote = async (b) => {
@@ -123,6 +159,64 @@ export default function Admin() {
     if (!window.confirm('Remove this piece from the boutique?')) return;
     await api.delete(`/products/${id}`);
     toast.success('Piece removed');
+    load();
+  };
+
+  const fmtDateInput = (v) => {
+    if (!v) return '';
+    const d = new Date(v);
+    if (Number.isNaN(d.getTime())) return '';
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  };
+
+  const openPromoEditor = (p) => {
+    setPromoEditing(p || 'new');
+    setPromoForm(
+      p
+        ? {
+            ...EMPTY_PROMO,
+            title: p.title || '',
+            badge: p.badge || '',
+            message: p.message || '',
+            code: p.code || '',
+            discountType: p.discountType || 'none',
+            discountValue: p.discountValue ?? 0,
+            minSubtotal: p.minSubtotal ?? 0,
+            link: p.link || '/shop',
+            active: p.active !== false,
+            startsAt: fmtDateInput(p.startsAt),
+            endsAt: fmtDateInput(p.endsAt),
+          }
+        : EMPTY_PROMO
+    );
+  };
+
+  const savePromo = async (e) => {
+    e.preventDefault();
+    const payload = {
+      ...promoForm,
+      code: promoForm.code.toUpperCase().trim(),
+      discountValue: Number(promoForm.discountValue) || 0,
+      minSubtotal: Number(promoForm.minSubtotal) || 0,
+      startsAt: promoForm.startsAt || undefined,
+      endsAt: promoForm.endsAt || undefined,
+    };
+    try {
+      if (promoEditing === 'new') await api.post('/promos', payload);
+      else await api.put(`/promos/${promoEditing._id}`, payload);
+      toast.success(promoEditing === 'new' ? 'Promotion is live' : 'Promotion updated');
+      setPromoEditing(null);
+      load();
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Could not save promotion');
+    }
+  };
+
+  const deletePromo = async (id) => {
+    if (!window.confirm('Delete this promotion? Shoppers will stop seeing it.')) return;
+    await api.delete(`/promos/${id}`);
+    toast.success('Promotion deleted');
     load();
   };
 
@@ -252,6 +346,9 @@ export default function Admin() {
                     <h1>All <em style={{ color: 'var(--gold-soft)' }}>orders</em></h1>
                     <p>Move each order through the atelier as it progresses.</p>
                   </div>
+                  <button className="btn btn-outline btn-sm" onClick={downloadHistory}>
+                    <Download size={14} /> Download history
+                  </button>
                 </div>
                 <div className="panel">
                   <div className="tbl-wrap">
@@ -348,6 +445,42 @@ export default function Admin() {
               </>
             )}
 
+            {tab === 'promos' && (
+              <>
+                <div className="dash-head">
+                  <div>
+                    <span className="eyebrow">Advertise to shoppers</span>
+                    <h1>Pro<em style={{ color: 'var(--gold-soft)' }}>motions</em></h1>
+                    <p>Live promos pop up for shoppers when the boutique loads.</p>
+                  </div>
+                  <button className="btn btn-gold btn-sm" onClick={() => openPromoEditor(null)}><Plus size={14} /> New promotion</button>
+                </div>
+                {promos.map((p) => (
+                  <div className="panel" key={p._id}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', alignItems: 'center' }}>
+                      <h3>{p.badge ? `${p.badge} — ` : ''}{p.title}</h3>
+                      <span className={promoLive(p) ? 'attended-badge' : badge('cancelled')}>
+                        {promoLive(p) ? 'Live now' : 'Not live'}
+                      </span>
+                    </div>
+                    {p.message && <p className="sub">{p.message}</p>}
+                    <div className="sum-row"><span>Offer</span><span>{promoLabel(p)}</span></div>
+                    <div className="sum-row"><span>Code</span><span>{p.code || '— (announcement only)'}</span></div>
+                    <div className="sum-row"><span>Window</span><span>
+                      {p.startsAt ? new Date(p.startsAt).toLocaleString() : 'anytime'}
+                      {' → '}
+                      {p.endsAt ? new Date(p.endsAt).toLocaleString() : 'until switched off'}
+                    </span></div>
+                    <div style={{ display: 'flex', gap: 10, marginTop: 16, flexWrap: 'wrap' }}>
+                      <button className="mini-btn" onClick={() => openPromoEditor(p)}><Pencil size={13} /> Edit</button>
+                      <button className="mini-btn danger" onClick={() => deletePromo(p._id)}><Trash2 size={13} /> Delete</button>
+                    </div>
+                  </div>
+                ))}
+                {promos.length === 0 && <div className="panel"><p style={{ color: 'var(--muted)' }}>No promotions yet — create your first sale.</p></div>}
+              </>
+            )}
+
             {tab === 'products' && (
               <>
                 <div className="dash-head">
@@ -418,6 +551,81 @@ export default function Admin() {
           </motion.div>
         </AnimatePresence>
       </main>
+
+      {promoEditing && (
+        <div className="modal-veil" onClick={() => setPromoEditing(null)}>
+          <div className="modal" onClick={(e) => e.stopPropagation()}>
+            <button className="icon-btn x" onClick={() => setPromoEditing(null)}><X size={17} /></button>
+            <span className="eyebrow">{promoEditing === 'new' ? 'New promotion' : 'Edit promotion'}</span>
+            <h2>{promoEditing === 'new' ? 'Advertise a sale' : promoForm.title}</h2>
+            <form onSubmit={savePromo} style={{ marginTop: 18 }}>
+              <div className="field">
+                <label>Title *</label>
+                <input className="input" required value={promoForm.title} onChange={(e) => setPromoForm({ ...promoForm, title: e.target.value })} placeholder="End of Year Mega Sale" />
+              </div>
+              <div className="form-grid">
+                <div className="field">
+                  <label>Badge</label>
+                  <input className="input" value={promoForm.badge} onChange={(e) => setPromoForm({ ...promoForm, badge: e.target.value })} placeholder="20% OFF" />
+                </div>
+                <div className="field">
+                  <label>Promo code (empty = announcement only)</label>
+                  <input className="input" value={promoForm.code} onChange={(e) => setPromoForm({ ...promoForm, code: e.target.value.toUpperCase() })} placeholder="MEGA20" style={{ textTransform: 'uppercase' }} />
+                </div>
+              </div>
+              <div className="field">
+                <label>Message</label>
+                <textarea className="input" style={{ minHeight: 80 }} value={promoForm.message} onChange={(e) => setPromoForm({ ...promoForm, message: e.target.value })} placeholder="Everything must go — this weekend only." />
+              </div>
+              <div className="form-grid">
+                <div className="field">
+                  <label>Offer type</label>
+                  <select className="input" value={promoForm.discountType} onChange={(e) => setPromoForm({ ...promoForm, discountType: e.target.value })}>
+                    <option value="percent">Percent off (%)</option>
+                    <option value="fixed">Fixed amount off (₦)</option>
+                    <option value="free-delivery">Free delivery</option>
+                    <option value="none">No discount (announce only)</option>
+                  </select>
+                </div>
+                <div className="field">
+                  <label>{promoForm.discountType === 'percent' ? 'Percent (1–100)' : 'Amount (₦)'}</label>
+                  <input
+                    className="input" type="number" min={0}
+                    max={promoForm.discountType === 'percent' ? 100 : undefined}
+                    value={promoForm.discountValue}
+                    disabled={promoForm.discountType === 'free-delivery' || promoForm.discountType === 'none'}
+                    onChange={(e) => setPromoForm({ ...promoForm, discountValue: e.target.value })}
+                  />
+                </div>
+              </div>
+              <div className="form-grid">
+                <div className="field">
+                  <label>Min. order (₦, 0 = none)</label>
+                  <input className="input" type="number" min={0} value={promoForm.minSubtotal} onChange={(e) => setPromoForm({ ...promoForm, minSubtotal: e.target.value })} />
+                </div>
+                <div className="field">
+                  <label>Button link</label>
+                  <input className="input" value={promoForm.link} onChange={(e) => setPromoForm({ ...promoForm, link: e.target.value })} placeholder="/shop" />
+                </div>
+              </div>
+              <div className="form-grid">
+                <div className="field">
+                  <label>Starts (empty = now)</label>
+                  <input className="input" type="datetime-local" value={promoForm.startsAt} onChange={(e) => setPromoForm({ ...promoForm, startsAt: e.target.value })} />
+                </div>
+                <div className="field">
+                  <label>Ends (empty = until off)</label>
+                  <input className="input" type="datetime-local" value={promoForm.endsAt} onChange={(e) => setPromoForm({ ...promoForm, endsAt: e.target.value })} />
+                </div>
+              </div>
+              <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 14, marginBottom: 18 }}>
+                <input type="checkbox" checked={promoForm.active} onChange={(e) => setPromoForm({ ...promoForm, active: e.target.checked })} /> Active (shows to shoppers)
+              </label>
+              <button className="btn btn-gold btn-block">{promoEditing === 'new' ? 'Launch promotion' : 'Save changes'}</button>
+            </form>
+          </div>
+        </div>
+      )}
 
       {confirmLogout && (
         <ConfirmDialog

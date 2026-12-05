@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { Lock } from 'lucide-react';
+import { Lock, TicketPercent, X } from 'lucide-react';
 import api from '../lib/api';
 import { naira } from '../lib/format';
 import { useCart } from '../context/CartContext';
@@ -12,6 +12,18 @@ export default function Checkout() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [placing, setPlacing] = useState(false);
+  const [code, setCode] = useState('');
+  const [applied, setApplied] = useState(null); // { code, label, discount, freeDelivery }
+  const [applying, setApplying] = useState(false);
+
+  // Keep the estimate honest if the bag changes after applying.
+  useEffect(() => {
+    if (!applied) return;
+    api.post('/promos/validate', { code: applied.code, subtotal })
+      .then(({ data }) => setApplied({ code: applied.code, label: data.promo.label, discount: data.discount, freeDelivery: data.freeDelivery }))
+      .catch(() => setApplied(null));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [subtotal]);
   const [form, setForm] = useState({
     name: user?.name || '',
     phone: user?.phone || '',
@@ -22,7 +34,25 @@ export default function Checkout() {
   });
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
 
-  const fee = form.state.toLowerCase().includes('lagos') ? 2500 : form.state ? 4500 : 0;
+  const baseFee = form.state.toLowerCase().includes('lagos') ? 2500 : form.state ? 4500 : 0;
+  const fee = applied?.freeDelivery ? 0 : baseFee;
+  const discount = applied?.discount || 0;
+  const total = subtotal - discount + fee;
+
+  const applyPromo = async () => {
+    const trimmed = code.trim().toUpperCase();
+    if (!trimmed) return;
+    setApplying(true);
+    try {
+      const { data } = await api.post('/promos/validate', { code: trimmed, subtotal });
+      setApplied({ code: trimmed, label: data.promo.label, discount: data.discount, freeDelivery: data.freeDelivery });
+      toast.success(`${data.promo.label} applied`);
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Invalid code');
+    } finally {
+      setApplying(false);
+    }
+  };
 
   const pay = async (e) => {
     e.preventDefault();
@@ -32,6 +62,7 @@ export default function Checkout() {
       const { data } = await api.post('/orders', {
         items: items.map((i) => ({ productId: i.productId, size: i.size, qty: i.qty })),
         delivery: form,
+        promoCode: applied?.code || undefined,
       });
       const order = data.order;
       const init = await api.post('/payments/initialize', { kind: 'order', id: order._id });
@@ -96,7 +127,7 @@ export default function Checkout() {
             <textarea className="input" style={{ minHeight: 70 }} value={form.note} onChange={(e) => set('note', e.target.value)} placeholder="Landmark, preferred time…" />
           </div>
           <button className="btn btn-gold btn-block" disabled={placing}>
-            <Lock size={15} /> {placing ? 'Placing your order…' : `Pay ${naira(subtotal + fee)} with Paystack`}
+            <Lock size={15} /> {placing ? 'Placing your order…' : `Pay ${naira(total)} with Paystack`}
           </button>
           <p className="paystack-note">🔒 Secured by Paystack — card, transfer & USSD accepted</p>
         </form>
@@ -109,8 +140,34 @@ export default function Checkout() {
             </div>
           ))}
           <div className="sum-row"><span>Subtotal</span><span>{naira(subtotal)}</span></div>
-          <div className="sum-row"><span>Delivery</span><span>{fee ? naira(fee) : '—'}</span></div>
-          <div className="sum-row total"><span>Total</span><span>{naira(subtotal + fee)}</span></div>
+          {applied ? (
+            <>
+              <div className="sum-row promo-row">
+                <span><TicketPercent size={14} style={{ verticalAlign: -2 }} /> {applied.code} · {applied.label}</span>
+                <span>−{applied.freeDelivery ? naira(baseFee) : naira(applied.discount)}</span>
+              </div>
+              <button type="button" className="remove-link" onClick={() => { setApplied(null); setCode(''); }}>
+                <X size={13} /> Remove code
+              </button>
+            </>
+          ) : (
+            <div className="promo-apply">
+              <input
+                className="input" placeholder="Promo code" value={code}
+                onChange={(e) => setCode(e.target.value.toUpperCase())}
+                onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); applyPromo(); } }}
+              />
+              <button type="button" className="mini-btn gold" disabled={applying || !code.trim()} onClick={applyPromo}>
+                {applying ? '…' : 'Apply'}
+              </button>
+            </div>
+          )}
+          <div className="sum-row">
+            <span>Delivery</span>
+            <span>{applied?.freeDelivery ? <><s style={{ color: 'var(--muted)' }}>{naira(baseFee)}</s> Free</> : fee ? naira(fee) : '—'}</span>
+          </div>
+          {discount > 0 && <div className="sum-row"><span>Discount</span><span>−{naira(discount)}</span></div>}
+          <div className="sum-row total"><span>Total</span><span>{naira(total)}</span></div>
         </aside>
       </div>
     </>

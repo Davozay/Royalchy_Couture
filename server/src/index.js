@@ -13,6 +13,7 @@ import orderRoutes from './routes/orders.js';
 import paymentRoutes from './routes/payments.js';
 import customOrderRoutes from './routes/customOrders.js';
 import adminRoutes from './routes/admin.js';
+import promoRoutes from './routes/promos.js';
 
 dotenv.config();
 
@@ -30,6 +31,7 @@ app.use('/api/orders', orderRoutes);
 app.use('/api/payments', paymentRoutes);
 app.use('/api/bespoke', customOrderRoutes);
 app.use('/api/admin', adminRoutes);
+app.use('/api/promos', promoRoutes);
 
 // Serve the boutique storefront when the client has been built (local single-origin mode)
 const __dirname = path.dirname(fileURLToPath(import.meta.url));

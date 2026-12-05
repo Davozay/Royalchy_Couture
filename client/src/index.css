@@ -442,6 +442,10 @@ table.tbl tr:hover td { background: rgba(201,162,75,0.04); }
 @keyframes spin { to { transform: rotate(360deg); } }
 .divider-orn { display: flex; align-items: center; gap: 16px; color: var(--gold); margin: 10px 0 26px; }
 .divider-orn::before, .divider-orn::after { content: ''; height: 1px; width: 70px; background: var(--line); }
+.notfound-code {
+  font-family: var(--serif); font-size: clamp(90px, 16vw, 170px); line-height: 1;
+  color: transparent; -webkit-text-stroke: 1px var(--gold); margin-bottom: 6px;
+}
 
 /* ---------- Password visibility + strength ---------- */
 .pw-wrap { position: relative; }
@@ -524,6 +528,29 @@ tr.attended-row td { opacity: 0.55; }
 .confirm-actions { display: flex; gap: 12px; justify-content: center; }
 .btn-danger { background: var(--wine); color: #ffe9ec; }
 .btn-danger:hover { filter: brightness(1.15); }
+
+/* Promotions */
+.promo-modal { width: min(480px, 100%); text-align: center; border-color: rgba(201,162,75,0.5); }
+.promo-kicker {
+  display: inline-flex; align-items: center; gap: 8px;
+  font-size: 11px; letter-spacing: 0.3em; text-transform: uppercase; color: var(--gold);
+}
+.promo-badge {
+  font-family: var(--serif); font-size: clamp(44px, 8vw, 64px); line-height: 1;
+  color: var(--gold-soft); margin: 12px 0 4px;
+}
+.promo-modal h2 { margin-bottom: 8px; }
+.promo-modal > p { color: var(--muted); font-weight: 300; margin-bottom: 6px; }
+.promo-code {
+  display: inline-flex; align-items: center; gap: 12px; margin-top: 16px;
+  border: 1px dashed var(--gold); border-radius: 12px; background: rgba(201,162,75,0.08);
+  color: var(--gold-soft); font-size: 18px; letter-spacing: 0.2em; font-weight: 600;
+  padding: 12px 20px; transition: background 0.2s;
+}
+.promo-code:hover { background: rgba(201,162,75,0.16); }
+.promo-apply { display: flex; gap: 10px; margin: 12px 0 4px; }
+.promo-apply .input { text-transform: uppercase; letter-spacing: 0.1em; }
+.promo-row span:first-child { color: var(--gold-soft); }
 
 /* ---------- Responsive ---------- */
 @media (max-width: 1020px) {
