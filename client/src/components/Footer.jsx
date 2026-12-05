@@ -22,7 +22,7 @@ export default function Footer() {
               <a className="icon-btn" href="https://facebook.com" target="_blank" rel="noreferrer" aria-label="Facebook">
                 <Facebook size={17} />
               </a>
-              <a className="icon-btn" href="tel:+2349042000000" aria-label="Phone">
+              <a className="icon-btn" href="tel:+2349042979924" aria-label="Call 0904 297 9924">
                 <Phone size={17} />
               </a>
             </div>
@@ -49,6 +49,7 @@ export default function Footer() {
             <h4>Atelier</h4>
             <ul>
               <li style={{ display: 'flex', gap: 8 }}><MapPin size={15} /> Lagos, Nigeria — delivering nationwide</li>
+              <li style={{ display: 'flex', gap: 8 }}><Phone size={15} /> <a href="tel:+2349042979924">0904 297 9924</a></li>
               <li>Mon – Sat, 9am – 6pm</li>
               <li>@royalchycouture</li>
               <li>Secure payments via Paystack</li>
@@ -58,6 +59,7 @@ export default function Footer() {
         <div className="foot-base">
           <span>© {new Date().getFullYear()} Royalchy Couture. All rights reserved.</span>
           <span>Elegant Luxury, Tailored For You.</span>
+          <span>Created by <a href="https://daveozay.vercel.app" target="_blank" rel="noreferrer" style={{ color: 'var(--gold-soft)' }}>Daveozay</a></span>
         </div>
       </div>
     </footer>
