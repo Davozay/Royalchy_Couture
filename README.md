@@ -49,20 +49,26 @@ timelines, bespoke tracking, saved measurements.
 Without Paystack keys, checkout runs in **demo mode**: orders flow through a
 local callback that marks them paid so the whole journey is testable.
 
-## Deploying to Vercel (two projects, one repo)
+## Deploying to Vercel (one project, two services)
 
-| Project | Root Directory | Needs |
-|---|---|---|
-| `royalchy-api` | `server` | `MONGODB_URI` (Atlas, required), `JWT_SECRET`, `CLIENT_URL`, `ADMIN_*`, `PAYSTACK_*`, `SMTP_*` |
-| `royalchy-client` | `client` | `VITE_API_URL=https://<your-api>.vercel.app/api` |
+The repo root `vercel.json` declares two
+[services](https://vercel.com/docs/services) sharing one domain: `client`
+(Vite) serves `/`, and `server` (Express) serves `/api/*`. No bindings are
+needed — the browser calls the API over the public `/api` path, and the
+server never calls the client (it only builds callback/email URLs from
+`CLIENT_URL`).
 
-1. Push to GitHub, then import the repo in Vercel **twice** — once per row above.
-2. Deploy the **API first**. Open `https://<your-api>.vercel.app/api/health` — expect `{"ok":true,...}`.
-3. Deploy the **client** with `VITE_API_URL` set (Vite bakes it in at build time).
-4. Back in the API project, set `CLIENT_URL=https://<your-client>.vercel.app` and redeploy (CORS + Paystack callbacks + email links).
+1. Push to GitHub, then import the repo in Vercel **once** (no Root Directory).
+2. Set the shared env vars: `MONGODB_URI` (Atlas, required),
+   `JWT_SECRET` (long random string), `CLIENT_URL` (your project URL, e.g.
+   `https://royalchy.vercel.app`), plus `ADMIN_*`, `PAYSTACK_*`, `SMTP_*`
+   as needed. Leave `VITE_API_URL` unset — same-domain `/api` just works.
+3. Deploy. Open `https://<your-project>.vercel.app/api/health` — expect
+   `{"ok":true,...}`. The first boot connects, seeds the 10-piece
+   catalogue, and creates the admin account.
 
-The API runs as one serverless function (`server/api/index.js`); the first
-request of a cold start connects, seeds the catalogue, and creates the admin.
+For local multi-service dev, `vercel dev` runs both services together;
+the two-terminal flow above (`npm start` + `npm run dev`) keeps working too.
 
 ## Project layout
 

@@ -32,7 +32,8 @@ router.post('/initialize', protect, async (req, res) => {
 
     if (!paystackEnabled()) {
       // Demo mode: no keys configured — return a local callback URL
-      const url = `${process.env.CLIENT_URL}/payment/callback?reference=${reference}&demo=1&kind=${kind}&id=${doc._id}`;
+      const shopUrl = (process.env.CLIENT_URL || 'http://localhost:5000').split(',')[0];
+      const url = `${shopUrl}/payment/callback?reference=${reference}&demo=1&kind=${kind}&id=${doc._id}`;
       return res.json({ demo: true, authorization_url: url, reference });
     }
 
