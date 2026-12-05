@@ -4,14 +4,15 @@ import { motion } from 'framer-motion';
 import toast from 'react-hot-toast';
 import { ShoppingBag, Zap, ShieldCheck, Truck, RefreshCcw, Star } from 'lucide-react';
 import api from '../lib/api';
-import { naira } from '../lib/format';
 import { useCart } from '../context/CartContext';
+import { useCurrency } from '../context/CurrencyContext';
 import ProductCard from '../components/ProductCard';
 
 export default function ProductDetails() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { add } = useCart();
+  const { fmt } = useCurrency();
   const [product, setProduct] = useState(null);
   const [related, setRelated] = useState([]);
   const [img, setImg] = useState(0);
@@ -69,8 +70,8 @@ export default function ProductDetails() {
           <h1>{product.name}</h1>
           <span className="rating"><Star size={14} fill="currentColor" /> {product.rating?.toFixed(1)} · {product.reviews} reviews</span>
           <div className="detail-price">
-            {naira(product.price)}
-            {sale && <s>{naira(product.compareAtPrice)}</s>}
+            {fmt(product.price)}
+            {sale && <s>{fmt(product.compareAtPrice)}</s>}
           </div>
           <p className="detail-desc">{product.description}</p>
           <div className="detail-meta">

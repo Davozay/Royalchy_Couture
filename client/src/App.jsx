@@ -4,6 +4,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { Toaster } from 'react-hot-toast';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { CartProvider } from './context/CartContext';
+import { CurrencyProvider } from './context/CurrencyContext';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import ErrorBoundary from './components/ErrorBoundary';
@@ -87,6 +88,7 @@ export default function App() {
   return (
     <AuthProvider>
       <CartProvider>
+        <CurrencyProvider>
         <BrowserRouter>
           <ScrollToTop />
           <PromoModal />
@@ -102,6 +104,7 @@ export default function App() {
           </main>
           <Footer />
         </BrowserRouter>
+        </CurrencyProvider>
       </CartProvider>
     </AuthProvider>
   );

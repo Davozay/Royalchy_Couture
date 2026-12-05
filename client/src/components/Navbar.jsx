@@ -1,14 +1,17 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
-import { ShoppingBag, User, Menu, X, LayoutDashboard } from 'lucide-react';
+import { ShoppingBag, User, Menu, X, LayoutDashboard, Globe } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
+import { useCurrency } from '../context/CurrencyContext';
+import { CURRENCIES } from '../lib/format';
 
 export default function Navbar() {
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
   const { count } = useCart();
   const { user, isAdmin } = useAuth();
+  const { currency, setCurrency } = useCurrency();
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -36,6 +39,12 @@ export default function Navbar() {
             <NavLink to="/atelier">Atelier</NavLink>
           </nav>
           <div className="nav-actions">
+            <label className="currency-pick" title="Display currency">
+              <Globe size={15} />
+              <select value={currency} onChange={(e) => setCurrency(e.target.value)} aria-label="Display currency">
+                {CURRENCIES.map((c) => <option key={c.code} value={c.code}>{c.code}</option>)}
+              </select>
+            </label>
             <button className="icon-btn" onClick={() => navigate('/cart')} aria-label="Shopping bag">
               <ShoppingBag size={18} />
               {count > 0 && <span className="cart-count">{count}</span>}

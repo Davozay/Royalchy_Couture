@@ -1,10 +1,11 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { Trash2, ArrowRight, ShoppingBag } from 'lucide-react';
 import { useCart } from '../context/CartContext';
-import { naira } from '../lib/format';
+import { useCurrency } from '../context/CurrencyContext';
 
 export default function Cart() {
   const { items, updateQty, remove, subtotal } = useCart();
+  const { fmt } = useCurrency();
   const navigate = useNavigate();
 
   if (items.length === 0) {
@@ -35,7 +36,7 @@ export default function Cart() {
               <img src={i.image} alt={i.name} onClick={() => navigate(`/product/${i.productId}`)} style={{ cursor: 'pointer' }} />
               <div>
                 <h3>{i.name}</h3>
-                <p className="muted">Size {i.size} · {naira(i.price)} each</p>
+                <p className="muted">Size {i.size} · {fmt(i.price)} each</p>
                 <div className="qty" style={{ marginTop: 12 }}>
                   <button onClick={() => updateQty(i.key, i.qty - 1)}>−</button>
                   <span>{i.qty}</span>
@@ -43,7 +44,7 @@ export default function Cart() {
                 </div>
               </div>
               <div className="cart-item-right">
-                <strong className="serif" style={{ fontSize: 24, color: 'var(--gold-soft)' }}>{naira(i.price * i.qty)}</strong>
+                <strong className="serif" style={{ fontSize: 24, color: 'var(--gold-soft)' }}>{fmt(i.price * i.qty)}</strong>
                 <button className="remove-link" onClick={() => remove(i.key)}><Trash2 size={14} /> Remove</button>
               </div>
             </div>
@@ -51,9 +52,9 @@ export default function Cart() {
         </div>
         <aside className="summary">
           <h3>Summary</h3>
-          <div className="sum-row"><span>Subtotal</span><span>{naira(subtotal)}</span></div>
+          <div className="sum-row"><span>Subtotal</span><span>{fmt(subtotal)}</span></div>
           <div className="sum-row"><span>Delivery</span><span>At checkout</span></div>
-          <div className="sum-row total"><span>Total</span><span>{naira(subtotal)}</span></div>
+          <div className="sum-row total"><span>Total</span><span>{fmt(subtotal)}</span></div>
           <button className="btn btn-gold btn-block" style={{ marginTop: 18 }} onClick={() => navigate('/checkout')}>
             Checkout <ArrowRight size={15} />
           </button>

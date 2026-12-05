@@ -1,10 +1,11 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Star } from 'lucide-react';
-import { naira } from '../lib/format';
+import { useCurrency } from '../context/CurrencyContext';
 
 export default function ProductCard({ product, index = 0 }) {
   const navigate = useNavigate();
+  const { fmt } = useCurrency();
   const sale = product.compareAtPrice > product.price;
 
   return (
@@ -43,8 +44,8 @@ export default function ProductCard({ product, index = 0 }) {
         </Link>
         <div className="pcard-row">
           <span className="price">
-            {naira(product.price)}
-            {sale && <s>{naira(product.compareAtPrice)}</s>}
+            {fmt(product.price)}
+            {sale && <s>{fmt(product.compareAtPrice)}</s>}
           </span>
           <span className="rating">
             <Star size={13} fill="currentColor" /> {product.rating?.toFixed(1)} ({product.reviews})

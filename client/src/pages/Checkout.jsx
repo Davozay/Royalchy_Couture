@@ -6,6 +6,7 @@ import api from '../lib/api';
 import { naira } from '../lib/format';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
+import { useCurrency } from '../context/CurrencyContext';
 
 export default function Checkout() {
   const { items, subtotal, clear } = useCart();
@@ -15,6 +16,7 @@ export default function Checkout() {
   const [code, setCode] = useState('');
   const [applied, setApplied] = useState(null); // { code, label, discount, freeDelivery }
   const [applying, setApplying] = useState(false);
+  const { currency, fmt } = useCurrency();
 
   // Keep the estimate honest if the bag changes after applying.
   useEffect(() => {
@@ -127,7 +129,7 @@ export default function Checkout() {
             <textarea className="input" style={{ minHeight: 70 }} value={form.note} onChange={(e) => set('note', e.target.value)} placeholder="Landmark, preferred time…" />
           </div>
           <button className="btn btn-gold btn-block" disabled={placing}>
-            <Lock size={15} /> {placing ? 'Placing your order…' : `Pay ${naira(total)} with Paystack`}
+            <Lock size={15} /> {placing ? 'Placing your order…' : `Pay ${fmt(total)} with Paystack`}
           </button>
           <p className="paystack-note">🔒 Secured by Paystack — card, transfer & USSD accepted</p>
         </form>
@@ -136,15 +138,15 @@ export default function Checkout() {
           {items.map((i) => (
             <div className="sum-row" key={i.key}>
               <span>{i.name} · {i.size} × {i.qty}</span>
-              <span>{naira(i.price * i.qty)}</span>
+              <span>{fmt(i.price * i.qty)}</span>
             </div>
           ))}
-          <div className="sum-row"><span>Subtotal</span><span>{naira(subtotal)}</span></div>
+          <div className="sum-row"><span>Subtotal</span><span>{fmt(subtotal)}</span></div>
           {applied ? (
             <>
               <div className="sum-row promo-row">
                 <span><TicketPercent size={14} style={{ verticalAlign: -2 }} /> {applied.code} · {applied.label}</span>
-                <span>−{applied.freeDelivery ? naira(baseFee) : naira(applied.discount)}</span>
+                <span>−{applied.freeDelivery ? fmt(baseFee) : fmt(applied.discount)}</span>
               </div>
               <button type="button" className="remove-link" onClick={() => { setApplied(null); setCode(''); }}>
                 <X size={13} /> Remove code
@@ -164,10 +166,13 @@ export default function Checkout() {
           )}
           <div className="sum-row">
             <span>Delivery</span>
-            <span>{applied?.freeDelivery ? <><s style={{ color: 'var(--muted)' }}>{naira(baseFee)}</s> Free</> : fee ? naira(fee) : '—'}</span>
+            <span>{applied?.freeDelivery ? <><s style={{ color: 'var(--muted)' }}>{fmt(baseFee)}</s> Free</> : fee ? fmt(fee) : '—'}</span>
           </div>
-          {discount > 0 && <div className="sum-row"><span>Discount</span><span>−{naira(discount)}</span></div>}
-          <div className="sum-row total"><span>Total</span><span>{naira(total)}</span></div>
+          {discount > 0 && <div className="sum-row"><span>Discount</span><span>−{fmt(discount)}</span></div>}
+          <div className="sum-row total"><span>Total</span><span>{fmt(total)}</span></div>
+          {currency !== 'NGN' && (
+            <p className="fx-note">Charged in NGN ({naira(total)}) — converted prices are approximate.</p>
+          )}
         </aside>
       </div>
     </>

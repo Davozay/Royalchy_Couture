@@ -3,9 +3,9 @@ import { Link } from 'react-router-dom';
 import { motion, useReducedMotion, useScroll, useTransform } from 'framer-motion';
 import { ArrowRight, ArrowUpRight, Scissors, Ruler, Sparkles, Truck } from 'lucide-react';
 import api from '../lib/api';
-import { naira } from '../lib/format';
 import Reveal from '../components/Reveal';
 import ProductCard from '../components/ProductCard';
+import { useCurrency } from '../context/CurrencyContext';
 
 const U = (id, w = 900) => `https://images.unsplash.com/${id}?q=80&w=${w}&auto=format&fit=crop`;
 const HERO_BG = U('photo-1490481651871-ab68de25d43d', 1800);
@@ -37,6 +37,7 @@ const LOOKS = [
 
 export default function Home() {
   const [featured, setFeatured] = useState([]);
+  const { fmt } = useCurrency();
   const reduce = useReducedMotion();
   const { scrollY } = useScroll();
   const bgY = useTransform(scrollY, [0, 800], [0, reduce ? 0 : 120]);
@@ -92,7 +93,7 @@ export default function Home() {
             </div>
             <figcaption>
               <strong>Adéola Silk Bubu</strong>
-              <span>{naira(48500)}</span>
+              <span>{fmt(48500)}</span>
             </figcaption>
             <Link to="/shop" className="link-arrow" style={{ marginTop: 10 }}>Shop bestsellers <ArrowUpRight size={15} /></Link>
           </motion.figure>

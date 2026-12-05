@@ -125,6 +125,20 @@ h1, h2, h3, .serif { font-family: var(--serif); font-weight: 500; line-height: 1
 }
 .burger { display: none; }
 .mobile-menu { display: none; }
+.currency-pick {
+  display: inline-flex; align-items: center; gap: 6px;
+  border: 1px solid var(--line); border-radius: 999px; padding: 0 12px 0 14px;
+  height: 42px; color: var(--gold-soft); cursor: pointer;
+  transition: border-color 0.2s;
+}
+.currency-pick:hover { border-color: var(--gold); }
+.currency-pick select {
+  background: transparent; border: none; outline: none; cursor: pointer;
+  color: var(--ivory); font-family: var(--sans); font-size: 12px; letter-spacing: 0.1em;
+  appearance: none; padding-right: 2px;
+}
+.currency-pick select option { background: var(--ink-2); }
+.fx-note { color: var(--muted); font-size: 12.5px; font-weight: 300; margin-top: 10px; }
 
 /* ---------- Hero ---------- */
 .hero { position: relative; min-height: 100svh; display: flex; align-items: stretch; overflow: hidden; }

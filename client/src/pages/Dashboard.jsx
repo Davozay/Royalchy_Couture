@@ -7,8 +7,9 @@ import {
   Package, CreditCard, Sparkles, Clock,
 } from 'lucide-react';
 import api from '../lib/api';
-import { naira, shortId } from '../lib/format';
+import { shortId } from '../lib/format';
 import { useAuth } from '../context/AuthContext';
+import { useCurrency } from '../context/CurrencyContext';
 import ConfirmDialog from '../components/ConfirmDialog';
 
 const TABS = [
@@ -27,6 +28,7 @@ const badge = (s) => `badge b-${s}`;
 
 export default function Dashboard() {
   const { user, logout, updateProfile } = useAuth();
+  const { fmt } = useCurrency();
   const [tab, setTab] = useState('overview');
   const [orders, setOrders] = useState([]);
   const [bespoke, setBespoke] = useState([]);
@@ -128,7 +130,7 @@ export default function Dashboard() {
                   </div>
                   <div className="stat-card">
                     <span className="k"><Sparkles size={14} /> Invested in elegance</span>
-                    <div className="v gold">{naira(spent)}</div>
+                    <div className="v gold">{fmt(spent)}</div>
                     <span className="s">lifetime, and worth it</span>
                   </div>
                   <div className="stat-card">
@@ -187,7 +189,7 @@ export default function Dashboard() {
                               <td className="serif" style={{ fontSize: 18 }}>#{shortId(o._id)}</td>
                               <td>{new Date(o.createdAt).toLocaleDateString()}</td>
                               <td>{o.items.reduce((s, i) => s + i.qty, 0)}</td>
-                              <td>{naira(o.total)}</td>
+                              <td>{fmt(o.total)}</td>
                               <td><span className={badge(o.status)}>{o.status}</span></td>
                               <td><ChevronDown size={16} style={{ transform: expanded === o._id ? 'rotate(180deg)' : '', transition: 'transform .2s' }} /></td>
                             </tr>
@@ -196,11 +198,11 @@ export default function Dashboard() {
                                 <td colSpan={6}>
                                   <ul>
                                     {o.items.map((i, ix) => (
-                                      <li key={ix}><span>{i.name} · Size {i.size} × {i.qty}</span><span>{naira(i.price * i.qty)}</span></li>
+                                      <li key={ix}><span>{i.name} · Size {i.size} × {i.qty}</span><span>{fmt(i.price * i.qty)}</span></li>
                                     ))}
                                   </ul>
                                   <ul>
-                                    <li><span>Delivery to {o.delivery?.city}, {o.delivery?.state}</span><span>{naira(o.deliveryFee)}</span></li>
+                                    <li><span>Delivery to {o.delivery?.city}, {o.delivery?.state}</span><span>{fmt(o.deliveryFee)}</span></li>
                                   </ul>
                                   {o.timeline?.length > 0 && (
                                     <ul className="timeline">
@@ -212,7 +214,7 @@ export default function Dashboard() {
                                   {o.status === 'pending' && (
                                     <div style={{ marginTop: 14 }}>
                                       <button className="mini-btn gold" onClick={(e) => { e.stopPropagation(); payNow('order', o._id); }}>
-                                        {paying === o._id ? 'Starting payment…' : `Pay ${naira(o.total)} now`}
+                                        {paying === o._id ? 'Starting payment…' : `Pay ${fmt(o.total)} now`}
                                       </button>
                                     </div>
                                   )}
@@ -249,11 +251,11 @@ export default function Dashboard() {
                       <span className={badge(b.status)}>{b.status.replace('-', ' ')}</span>
                     </div>
                     <p className="sub">{b.style}</p>
-                    <div className="sum-row"><span>Quoted price</span><span>{b.quotedPrice ? naira(b.quotedPrice) : 'Awaiting atelier quote'}</span></div>
+                    <div className="sum-row"><span>Quoted price</span><span>{b.quotedPrice ? fmt(b.quotedPrice) : 'Awaiting atelier quote'}</span></div>
                     <div className="sum-row"><span>Needed by</span><span>{b.neededBy ? new Date(b.neededBy).toLocaleDateString() : 'Flexible'}</span></div>
                     {b.status === 'quoted' && (
                       <button className="btn btn-gold btn-sm" style={{ marginTop: 14 }} onClick={() => payNow('bespoke', b._id)}>
-                        <CreditCard size={14} /> {paying === b._id ? 'Starting payment…' : `Approve & pay ${naira(b.quotedPrice)}`}
+                        <CreditCard size={14} /> {paying === b._id ? 'Starting payment…' : `Approve & pay ${fmt(b.quotedPrice)}`}
                       </button>
                     )}
                     {b.status === 'requested' && (
@@ -317,11 +319,12 @@ export default function Dashboard() {
 }
 
 function OrderSummary({ order, onPay, paying }) {
+  const { fmt } = useCurrency();
   return (
     <div>
       <div className="sum-row"><span>Order</span><span className="serif" style={{ fontSize: 18 }}>#{shortId(order._id)}</span></div>
       <div className="sum-row"><span>Pieces</span><span>{order.items.reduce((s, i) => s + i.qty, 0)}</span></div>
-      <div className="sum-row"><span>Total</span><span>{naira(order.total)}</span></div>
+      <div className="sum-row"><span>Total</span><span>{fmt(order.total)}</span></div>
       <div className="sum-row"><span>Status</span><span className={badge(order.status)}>{order.status}</span></div>
       {order.status === 'pending' && (
         <button className="mini-btn gold" style={{ marginTop: 12 }} onClick={onPay}>
@@ -333,11 +336,12 @@ function OrderSummary({ order, onPay, paying }) {
 }
 
 function BespokeSummary({ b, onPay, paying }) {
+  const { fmt } = useCurrency();
   return (
     <div>
       <div className="sum-row"><span>Request</span><span className="serif" style={{ fontSize: 18 }}>#{shortId(b._id)}</span></div>
       <div className="sum-row"><span>Style</span><span style={{ maxWidth: 220, textAlign: 'right' }}>{b.style.slice(0, 60)}{b.style.length > 60 ? '…' : ''}</span></div>
-      <div className="sum-row"><span>Quote</span><span>{b.quotedPrice ? naira(b.quotedPrice) : 'Pending'}</span></div>
+      <div className="sum-row"><span>Quote</span><span>{b.quotedPrice ? fmt(b.quotedPrice) : 'Pending'}</span></div>
       <div className="sum-row"><span>Status</span><span className={badge(b.status)}>{b.status.replace('-', ' ')}</span></div>
       {b.status === 'quoted' && (
         <button className="mini-btn gold" style={{ marginTop: 12 }} onClick={onPay}>
